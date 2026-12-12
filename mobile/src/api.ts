@@ -142,8 +142,9 @@ async function request<T>(method: string, path: string, body?: unknown, form?: F
       headers,
       body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
     });
-  } catch {
-    throw new ApiError('सर्व्हरशी संपर्क झाला नाही. इंटरनेट तपासा. (मोफत सर्व्हर पहिल्यांदा उठायला 1 मिनिट लागू शकतो.)', 0);
+  } catch (e: any) {
+    const why = e?.message ? ` [${String(e.message).slice(0, 120)}]` : '';
+    throw new ApiError('सर्व्हरशी संपर्क झाला नाही. इंटरनेट तपासा. (मोफत सर्व्हर पहिल्यांदा उठायला 1 मिनिट लागू शकतो.)' + why, 0);
   }
   const text = await res.text();
   let data: any = null;
