@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api } from '../../api';
+import { ChatText } from '../../components/ChatText';
 import { Header } from '../../components/Header';
 import { getItem, removeItem, setItem } from '../../storage';
 import { colors, radius } from '../../theme';
@@ -103,7 +104,11 @@ export default function Assistant() {
         }
         renderItem={({ item }) => (
           <View style={[st.bubble, item.role === 'user' ? st.user : item.role === 'error' ? st.err : st.bot]}>
-            <Text style={[st.msg, item.role === 'user' && { color: '#fff' }, item.role === 'error' && { color: colors.danger }]}>{item.text}</Text>
+            {item.role === 'bot' ? (
+              <ChatText text={item.text} style={st.msg} />
+            ) : (
+              <Text style={[st.msg, item.role === 'user' && { color: '#fff' }, item.role === 'error' && { color: colors.danger }]}>{item.text}</Text>
+            )}
           </View>
         )}
         ListFooterComponent={

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, AuditEntry } from '../../api';
 import { Header } from '../../components/Header';
 import { Empty, ErrorText } from '../../components/ui';
@@ -11,6 +12,7 @@ const FIELD: Record<string, string> = {
 };
 
 export default function Audit() {
+  const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<AuditEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +27,7 @@ export default function Audit() {
       <FlatList
         data={rows}
         keyExtractor={(r) => String(r.id)}
-        contentContainerStyle={{ padding: 16 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom }}
         ListEmptyComponent={<Empty text="अजून कोणताही बदल नाही" icon="time" />}
         renderItem={({ item }) => (
           <Pressable

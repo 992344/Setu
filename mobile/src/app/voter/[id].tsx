@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, AuditEntry, Family, PartInfo, Voter } from '../../api';
 import { Header } from '../../components/Header';
 import { Button, Card, ColorPicker, ErrorText, Field, Loading, SectionTitle, Toggle } from '../../components/ui';
@@ -13,6 +14,7 @@ const FIELD_LABEL: Record<string, string> = {
 };
 
 export default function VoterDetail() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const voterId = Number(id);
   const [v, setV] = useState<Voter | null>(null);
@@ -87,7 +89,7 @@ export default function VoterDetail() {
   return (
     <View style={{ flex: 1 }}>
       <Header title={v.name ?? 'मतदार'} subtitle={`भाग ${v.partNo ?? '-'} · अनुक्रमांक ${v.serialNo ?? '-'}`} back />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
         <ErrorText text={error} />
 
         <Card>

@@ -3,6 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, PdfImport } from '../../api';
 import { Header } from '../../components/Header';
 import { Button, Card, ErrorText, SectionTitle } from '../../components/ui';
@@ -11,6 +12,7 @@ import { colors } from '../../theme';
 const STATUS: Record<string, string> = { PROCESSING: 'वाचत आहे…', DONE: 'पूर्ण', FAILED: 'अयशस्वी' };
 
 export default function Upload() {
+  const insets = useSafeAreaInsets();
   const [imports, setImports] = useState<PdfImport[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export default function Upload() {
   return (
     <View style={{ flex: 1 }}>
       <Header title="मतदार यादी अपलोड" subtitle="PDF → डेटाबेस" back />
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom }}>
         <Card style={{ backgroundColor: colors.goldLight, borderColor: colors.gold }}>
           <Text style={{ color: colors.text, lineHeight: 20 }}>
             निवडणूक आयोगाची मतदार यादी PDF (इंग्रजी) निवडा. सर्व्हर प्रत्येक पानातील मतदारांच्या चौकटी वाचतो (OCR), कुटुंबं जोडतो आणि डेटाबेसमध्ये
