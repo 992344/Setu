@@ -8,7 +8,9 @@ import com.setu.repo.VoterRepository;
 import com.setu.web.ApiException;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -26,10 +28,23 @@ public class VoterService {
 
     private final VoterRepository voters;
     private final AuditLogRepository audit;
+    private final FuzzyNameSearch fuzzy;
 
-    public VoterService(VoterRepository voters, AuditLogRepository audit) {
+    public VoterService(VoterRepository voters, AuditLogRepository audit, FuzzyNameSearch fuzzy) {
         this.voters = voters;
         this.audit = audit;
+        this.fuzzy = fuzzy;
+    }
+
+    /** Search results found by similar spelling rather than an exact match ("approximate": true in JSON). */
+    public static class ApproximatePage<T> extends PageImpl<T> {
+        ApproximatePage(List<T> content, Pageable pageable, long total) {
+            super(content, pageable, total);
+        }
+
+        public boolean isApproximate() {
+            return true;
+        }
     }
 
     // ------------------------------------------------------------------ reading
@@ -38,7 +53,20 @@ public class VoterService {
     public Page<VoterView> search(AppUser user, VoterFilter f, int page, int size) {
         size = Math.min(Math.max(size, 1), 200);
         var pageable = PageRequest.of(Math.max(page, 0), size, Sort.by("partNo", "serialNo"));
-        return voters.findAll(spec(user, f), pageable).map(VoterView::of);
+        Page<VoterView> exact = voters.findAll(spec(user, f, true), pageable).map(VoterView::of);
+        if (exact.getTotalElements() > 0 || f == null || f.q() == null || !f.q().matches(".*[\\p{L}\\p{M}]{3,}.*")) return exact;
+
+        // Nobody matched exactly: try names spelled similarly (KANSE -> KANASE, कणसे -> KANASE).
+        List<Long> ids = fuzzy.similarIds(f.q(), allowedParts(user), 200);
+        if (ids.isEmpty()) return exact;
+        Map<Long, Integer> rank = new HashMap<>();
+        for (int i = 0; i < ids.size(); i++) rank.put(ids.get(i), i);
+        Specification<Voter> byId = (root, query, cb) -> root.get("id").in(ids);
+        List<Voter> found = new ArrayList<>(voters.findAll(spec(user, f, false).and(byId)));
+        found.sort(Comparator.comparingInt(v -> rank.get(v.getId())));
+        int from = Math.min((int) pageable.getOffset(), found.size());
+        int to = Math.min(from + size, found.size());
+        return new ApproximatePage<>(found.subList(from, to).stream().map(VoterView::of).toList(), pageable, found.size());
     }
 
     @Transactional(readOnly = true)
@@ -310,12 +338,17 @@ public class VoterService {
     }
 
     Specification<Voter> spec(AppUser user, VoterFilter f) {
+        return spec(user, f, true);
+    }
+
+    /** useText=false skips the free-text part (q), keeping every other filter and the access check. */
+    Specification<Voter> spec(AppUser user, VoterFilter f, boolean useText) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
             Set<Integer> parts = allowedParts(user);
             if (parts != null) p.add(parts.isEmpty() ? cb.disjunction() : root.get("partNo").in(parts));
             if (f == null) return cb.and(p.toArray(Predicate[]::new));
-            if (f.q() != null && !f.q().isBlank()) {
+            if (useText && f.q() != null && !f.q().isBlank()) {
                 List<Predicate> words = new ArrayList<>();
                 for (String w : f.q().trim().toUpperCase().split("\\s+")) {
                     String like = "%" + w + "%";

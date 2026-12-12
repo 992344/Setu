@@ -114,7 +114,12 @@ public class ChatService {
         return switch (name) {
             case "search_voters" -> {
                 var page = voters.search(user, filter(a), 0, Math.min(a.path("limit").asInt(15), 50));
-                yield Map.of("total_matches", page.getTotalElements(), "voters", page.getContent().stream().map(this::brief).toList());
+                Map<String, Object> out = new LinkedHashMap<>();
+                out.put("total_matches", page.getTotalElements());
+                if (page instanceof VoterService.ApproximatePage<?>)
+                    out.put("note", "No exact match. These voters have a similarly spelled name (or relative's name), best match first.");
+                out.put("voters", page.getContent().stream().map(this::brief).toList());
+                yield out;
             }
             case "get_voter" -> voters.get(user, a.path("voter_id").asLong());
             case "get_family" -> voters.family(user, a.path("voter_id").asLong());
@@ -246,6 +251,8 @@ public class ChatService {
                 - Answer in Marathi (Devanagari script) unless the user writes in English. Keep answers short and clear.
                 - Voter names in the database are in English capital or title case, exactly as printed on the roll.
                   If the user writes a name in Marathi, transliterate it to English before searching (e.g. "दीपक गायकवाड" -> "Deepak Gayakwad"; also try spelling variants such as GAIKWAD/GAYAKWAD).
+                - If search_voters returns a "note" saying there was no exact match, the results are similar spellings:
+                  say so ("नेमकं नाव सापडलं नाही, जवळचे नावं:") and ask which person is meant before giving details or changing anything.
                 - Always use the tools. Never invent voters, numbers, families or addresses.
                 - When listing voters show at most 15, each with serial number, name, age and house number, and say how many matched in total.
                 - Family questions: find the voter, then call get_family and explain each member's relation (FATHER=वडील, MOTHER=आई, HUSBAND=पती, WIFE=पत्नी, SON=मुलगा, DAUGHTER=मुलगी, BROTHER=भाऊ, SISTER=बहीण, FAMILY_MEMBER=कुटुंबातील सदस्य).
