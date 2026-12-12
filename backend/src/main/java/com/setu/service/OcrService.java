@@ -1,6 +1,7 @@
 package com.setu.service;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -48,7 +49,8 @@ public class OcrService {
 
     public Result read(File pdf, IntConsumer onPage) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
-        try (PDDocument doc = Loader.loadPDF(pdf)) {
+        // Keep the PDF's streams in a temp file, not on the heap: the free server has only 512 MB in total.
+        try (PDDocument doc = Loader.loadPDF(pdf, IOUtils.createTempFileOnlyStreamCache())) {
             PDFRenderer renderer = new PDFRenderer(doc);
             int pages = doc.getNumberOfPages();
             List<Row> rows = new ArrayList<>();
@@ -86,6 +88,7 @@ public class OcrService {
                     Row r = f.get();
                     if (r.name() != null || r.epic() != null) rows.add(r);
                 }
+                img.flush();
                 onPage.accept(i + 1);
             }
             fixSerials(rows);

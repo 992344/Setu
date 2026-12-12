@@ -59,8 +59,6 @@ public class ImportService {
         PdfImport imp = new PdfImport();
         imp.setFileName(name);
         imp.setUploadedBy(user.getName());
-        String stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC).format(Instant.now());
-        imp.setStoragePath(storage.upload(stamp + "-" + name.replaceAll("[^A-Za-z0-9._-]", "_"), Files.readAllBytes(tmp.toPath())));
         return new Accepted(imports.save(imp), tmp);
     }
 
@@ -68,6 +66,10 @@ public class ImportService {
     public void process(Long importId, File pdf) {
         PdfImport imp = imports.findById(importId).orElseThrow();
         try {
+            // Keep a copy of the original PDF in Supabase Storage (best effort), in the background so the upload answers fast.
+            String stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC).format(Instant.now());
+            imp.setStoragePath(storage.upload(stamp + "-" + imp.getFileName().replaceAll("[^A-Za-z0-9._-]", "_"), Files.readAllBytes(pdf.toPath())));
+            imports.save(imp);
             OcrService.Result res = ocr.read(pdf, done -> {
                 imp.setPagesDone(done);
                 imports.save(imp);

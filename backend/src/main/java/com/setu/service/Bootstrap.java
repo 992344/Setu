@@ -2,9 +2,11 @@ package com.setu.service;
 
 import com.setu.domain.AppUser;
 import com.setu.domain.PartInfo;
+import com.setu.domain.PdfImport;
 import com.setu.domain.Voter;
 import com.setu.repo.AppUserRepository;
 import com.setu.repo.PartInfoRepository;
+import com.setu.repo.PdfImportRepository;
 import com.setu.repo.VoterRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,10 +36,11 @@ public class Bootstrap {
     private final VoterRepository voters;
     private final PartInfoRepository parts;
     private final FamilyLinker linker;
+    private final PdfImportRepository imports;
     private final String adminMobile, adminCode, workerMobile, workerCode;
     private final boolean seed;
 
-    public Bootstrap(AppUserRepository users, VoterRepository voters, PartInfoRepository parts, FamilyLinker linker,
+    public Bootstrap(AppUserRepository users, VoterRepository voters, PartInfoRepository parts, FamilyLinker linker, PdfImportRepository imports,
                      @Value("${setu.admin.mobile}") String adminMobile,
                      @Value("${setu.admin.code}") String adminCode,
                      @Value("${setu.demo-worker.mobile}") String workerMobile,
@@ -46,6 +50,7 @@ public class Bootstrap {
         this.voters = voters;
         this.parts = parts;
         this.linker = linker;
+        this.imports = imports;
         this.adminMobile = adminMobile;
         this.adminCode = adminCode;
         this.workerMobile = workerMobile;
@@ -59,6 +64,14 @@ public class Bootstrap {
         createUser("Admin", adminMobile, adminCode, AppUser.Role.ADMIN);
         createUser("Demo Karyakarta", workerMobile, workerCode, AppUser.Role.WORKER);
         if (seed && voters.count() == 0) loadSample();
+        // An import still "processing" at startup was cut off by a restart (e.g. out of memory): close it so it can be retried.
+        for (PdfImport imp : imports.findByStatus(PdfImport.Status.PROCESSING)) {
+            imp.setStatus(PdfImport.Status.FAILED);
+            imp.setMessage("सर्व्हर मध्येच restart झाला. PDF पुन्हा अपलोड करा.");
+            imp.setFinishedAt(Instant.now());
+            imports.save(imp);
+            log.warn("Marked interrupted import {} as failed", imp.getId());
+        }
     }
 
     private void createUser(String name, String mobile, String code, AppUser.Role role) {
