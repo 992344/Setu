@@ -30,7 +30,17 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "प्रश्न बोलून विचारण्यासाठी Setu ला microphone लागतो.",
+          "speechRecognitionPermission": "बोललेला प्रश्न लिहिण्यासाठी Setu ला speech recognition लागते.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ]
     ],
     "scheme": "setu",
     "splash": {
