@@ -1,0 +1,63 @@
+# All secrets come from environment variables. Never write real keys in this file.
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: setu-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/setu}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      connection-timeout: 20000
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
+  servlet:
+    multipart:
+      max-file-size: 40MB
+      max-request-size: 40MB
+  task:
+    execution:
+      pool:
+        core-size: 1
+        max-size: 1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+setu:
+  leader-name: ${LEADER_NAME:माननीय श्री जयंत पाटील}
+  jwt:
+    secret: ${JWT_SECRET:change-me-local-dev-only}
+    ttl-hours: ${JWT_TTL_HOURS:168}
+  admin:
+    mobile: ${ADMIN_MOBILE:9999999999}
+    code: ${ADMIN_CODE:SETUADMIN}
+  demo-worker:
+    mobile: ${DEMO_WORKER_MOBILE:8888888888}
+    code: ${DEMO_WORKER_CODE:SETUDEMO}
+  seed:
+    enabled: ${SEED_SAMPLE:true}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-4-hydrogen}
+    fallback-model: ${GEMINI_FALLBACK_MODEL:gemini-flash-latest}
+  supabase:
+    url: ${SUPABASE_URL:}
+    secret-key: ${SUPABASE_SECRET_KEY:}
+    bucket: ${SUPABASE_BUCKET:Voter-pdfs}
+  ocr:
+    tesseract: ${TESSERACT_CMD:tesseract}
+    threads: ${OCR_THREADS:2}
