@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface PdfImportRepository extends JpaRepository<PdfImport, Long> {
     List<PdfImport> findTop20ByOrderByCreatedAtDesc();
+
+    List<PdfImport> findByStatus(PdfImport.Status status);
 }

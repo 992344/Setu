@@ -14,7 +14,10 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app/target/setu-backend.jar /app/app.jar
 # Render's free plan has 512 MB of memory; keep the JVM small and OCR single-threaded.
-ENV JAVA_OPTS="-Xmx300m -Xss512k -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m" \
-    OCR_THREADS=1
+# The whole container (JVM heap + metaspace + code cache + tesseract) must stay under 512 MB.
+ENV JAVA_OPTS="-Xmx150m -Xss256k -XX:+UseSerialGC -XX:MaxMetaspaceSize=110m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=16m -XX:TieredStopAtLevel=1 -XX:CICompilerCount=1 -XX:+ExitOnOutOfMemoryError" \
+    OCR_THREADS=1 \
+    OMP_THREAD_LIMIT=1 \
+    MALLOC_ARENA_MAX=2
 EXPOSE 8080
 CMD ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
