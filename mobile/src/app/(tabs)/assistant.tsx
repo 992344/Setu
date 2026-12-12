@@ -5,6 +5,7 @@ import { api } from '../../api';
 import { ChatText } from '../../components/ChatText';
 import { Header } from '../../components/Header';
 import { getItem, removeItem, setItem } from '../../storage';
+import { speak, stopSpeaking, useVoiceInput } from '../../voice';
 import { colors, radius } from '../../theme';
 
 type Msg = { id: string; role: 'user' | 'bot' | 'error'; text: string };
@@ -26,6 +27,20 @@ export default function Assistant() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const list = useRef<FlatList<Msg>>(null);
+  const [speaking, setSpeaking] = useState<string | null>(null);
+  const voice = useVoiceInput(setText, (t) => send(t));
+
+  useEffect(() => () => stopSpeaking(), []);
+
+  const toggleSpeak = (m: Msg) => {
+    if (speaking === m.id) {
+      stopSpeaking();
+      setSpeaking(null);
+      return;
+    }
+    setSpeaking(m.id);
+    speak(m.text, () => setSpeaking((cur) => (cur === m.id ? null : cur)));
+  };
 
   useEffect(() => {
     getItem(STORE).then((s) => {
@@ -105,7 +120,13 @@ export default function Assistant() {
         renderItem={({ item }) => (
           <View style={[st.bubble, item.role === 'user' ? st.user : item.role === 'error' ? st.err : st.bot]}>
             {item.role === 'bot' ? (
-              <ChatText text={item.text} style={st.msg} />
+              <>
+                <ChatText text={item.text} style={st.msg} />
+                <Pressable onPress={() => toggleSpeak(item)} hitSlop={8} style={st.speak}>
+                  <Ionicons name={speaking === item.id ? 'stop-circle' : 'volume-high'} size={18} color={colors.teal} />
+                  <Text style={st.speakText}>{speaking === item.id ? 'थांबवा' : 'ऐका'}</Text>
+                </Pressable>
+              </>
             ) : (
               <Text style={[st.msg, item.role === 'user' && { color: '#fff' }, item.role === 'error' && { color: colors.danger }]}>{item.text}</Text>
             )}
@@ -120,11 +141,30 @@ export default function Assistant() {
           ) : undefined
         }
       />
+      {voice.listening || voice.error ? (
+        <View style={[st.voiceBar, voice.error ? st.voiceErr : null]}>
+          {voice.listening ? <Ionicons name="mic" size={18} color={colors.danger} /> : null}
+          <Text style={[st.voiceText, voice.error ? { color: colors.danger } : null]}>
+            {voice.error ?? 'ऐकतोय… बोलून झालं की थांबा, प्रश्न आपोआप जाईल.'}
+          </Text>
+          <Pressable onPress={() => (voice.listening ? voice.cancel() : voice.setError(null))} hitSlop={10}>
+            <Ionicons name="close" size={20} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : null}
       <View style={st.inputRow}>
+        <Pressable
+          onPress={() => (voice.listening ? voice.stop() : voice.start())}
+          disabled={busy}
+          style={[st.mic, voice.listening && st.micOn, busy && { opacity: 0.4 }]}
+          accessibilityLabel="बोलून प्रश्न विचारा"
+        >
+          <Ionicons name={voice.listening ? 'stop' : 'mic'} size={22} color={voice.listening ? '#fff' : colors.navy} />
+        </Pressable>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="प्रश्न लिहा…"
+          placeholder={voice.listening ? 'ऐकतोय…' : 'प्रश्न लिहा किंवा 🎤 दाबून बोला…'}
           placeholderTextColor={colors.muted}
           style={st.input}
           multiline
@@ -149,5 +189,12 @@ const st = StyleSheet.create({
   msg: { fontSize: 15, lineHeight: 22, color: colors.text },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', padding: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: '#fff' },
   input: { flex: 1, maxHeight: 120, backgroundColor: colors.bg, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15.5, color: colors.text },
+  mic: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  micOn: { backgroundColor: colors.danger, borderColor: colors.danger },
+  voiceBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#FFF7E6', borderTopWidth: 1, borderTopColor: colors.border },
+  voiceErr: { backgroundColor: colors.dangerLight },
+  voiceText: { flex: 1, color: colors.text, fontSize: 13.5 },
+  speak: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', marginTop: 6, gap: 4 },
+  speakText: { color: colors.teal, fontWeight: '700', fontSize: 13 },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
 });
