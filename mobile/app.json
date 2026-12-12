@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Setu",
+    "slug": "setu",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.setu.voterapp"
+    },
+    "android": {
+      "package": "com.setu.voterapp",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0E2A47",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Setu",
+      "shortName": "Setu",
+      "themeColor": "#0E2A47",
+      "backgroundColor": "#F3F6F9"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "scheme": "setu",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0E2A47"
+    },
+    "extra": {
+      "apiUrl": "https://setu-api-992344.onrender.com"
+    }
+  }
+}

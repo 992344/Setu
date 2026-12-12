@@ -1,0 +1,7 @@
+backend/target/
+.idea/
+*.iml
+.DS_Store
+.env
+.env.*
+backend/src/main/resources/seed/
