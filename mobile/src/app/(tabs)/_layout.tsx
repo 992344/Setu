@@ -3,11 +3,15 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import React from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../auth';
 import { colors } from '../../theme';
 
 export default function TabsLayout() {
   const { user } = useAuth();
+  // Android draws the app under the phone's own back/home buttons; lift the tab bar above them.
+  const insets = useSafeAreaInsets();
+  const bottom = Math.max(insets.bottom, 8);
   if (!user) return <Redirect href="/login" />;
   return (
     <Tabs
@@ -15,7 +19,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.navy,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { height: 64, paddingBottom: 8, paddingTop: 6, borderTopColor: colors.border },
+        tabBarStyle: { height: 58 + bottom, paddingBottom: bottom, paddingTop: 6, borderTopColor: colors.border },
         tabBarLabelStyle: { fontSize: 11.5, fontWeight: '700' },
       }}
     >

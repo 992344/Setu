@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, User } from '../../api';
 import { useAuth } from '../../auth';
 import { Header } from '../../components/Header';
@@ -8,6 +9,7 @@ import { Button, Card, Chip, ErrorText, Field, SectionTitle } from '../../compon
 import { colors } from '../../theme';
 
 export default function Users() {
+  const insets = useSafeAreaInsets();
   const { user: me } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export default function Users() {
   return (
     <View style={{ flex: 1 }}>
       <Header title="कार्यकर्ते / युजर्स" subtitle={`${users.length} युजर्स`} back />
-      <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom }} keyboardShouldPersistTaps="handled">
         <ErrorText text={error} />
         <SectionTitle>नवीन युजर</SectionTitle>
         <Card>
