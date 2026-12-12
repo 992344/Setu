@@ -25,6 +25,8 @@ jobs:
       # Set a repository variable API_URL (Settings > Secrets and variables > Actions > Variables)
       # to your Render API address. Without it the address in app.json is used. It can also be changed inside the app.
       EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      # expo/fetch cannot send a picked file ({uri,name,type}) in FormData; use React Native fetch.
+      EXPO_PUBLIC_USE_RN_FETCH: "1"
       ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,armeabi-v7a
     steps:
       - uses: actions/checkout@v4
