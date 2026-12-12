@@ -42,13 +42,15 @@ public class ChatService {
                        @Value("${setu.gemini.api-key:}") String apiKey,
                        @Value("${setu.gemini.model}") String model,
                        @Value("${setu.gemini.fallback-model}") String fallback,
+                       @Value("${setu.gemini.second-fallback-model:gemini-flash-lite-latest}") String fallback2,
                        @Value("${setu.leader-name}") String leaderName,
                        @Value("${setu.gemini.base-url:https://generativelanguage.googleapis.com/v1beta}") String baseUrl) {
         this.voters = voters;
         this.parts = parts;
         this.json = json;
         this.apiKey = apiKey;
-        this.models = new java.util.concurrent.CopyOnWriteArrayList<>(new LinkedHashSet<>(List.of(model, fallback)));
+        this.models = new java.util.concurrent.CopyOnWriteArrayList<>(new LinkedHashSet<>(
+                java.util.stream.Stream.of(model, fallback, fallback2).filter(m -> m != null && !m.isBlank()).toList()));
         this.leaderName = leaderName;
         var rf = new org.springframework.http.client.SimpleClientHttpRequestFactory();
         rf.setConnectTimeout(15_000);
@@ -213,11 +215,21 @@ public class ChatService {
                     if (models.size() > 1) models.remove(model); // remember for next calls
                     continue;
                 }
-                if (e.getStatusCode().value() == 429)
-                    throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI ची मोफत मर्यादा संपली आहे. थोड्या वेळाने पुन्हा विचारा.");
+                if (e.getStatusCode().value() == 429) {
+                    // Each model has its own free quota: try the next one before giving up.
+                    String b = e.getResponseBodyAsString();
+                    log.warn("Gemini model {} hit its free limit: {}", model, b.length() > 600 ? b.substring(0, 600) : b);
+                    continue;
+                }
                 log.warn("Gemini error {}: {}", e.getStatusCode(), e.getResponseBodyAsString());
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "AI service error: " + e.getStatusCode().value());
             }
+        }
+        if (last != null && last.getStatusCode().value() == 429) {
+            boolean daily = last.getResponseBodyAsString().contains("PerDay");
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, daily
+                    ? "AI ची आजची मोफत मर्यादा संपली आहे. उद्या दुपारी (सुमारे 1:30 नंतर) पुन्हा चालू होईल. तोपर्यंत शोध व याद्या वापरा."
+                    : "AI ची मोफत मर्यादा (मिनिटाची) संपली आहे. 1 मिनिटाने पुन्हा विचारा.");
         }
         throw new ApiException(HttpStatus.BAD_GATEWAY, "No Gemini model available: " + (last == null ? "" : last.getMessage()));
     }
